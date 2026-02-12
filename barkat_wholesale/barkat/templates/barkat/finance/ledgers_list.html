@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="p-4 md:p-6">
+  {# --- HEADER & GLOBAL ACTIONS --- #}
+  <div class="flex items-center justify-between mb-4">
+    <h1 class="text-2xl font-bold flex items-center gap-2">
+      <i data-feather="book-open" class="w-7 h-7"></i>
+      <span>Ledgers</span>
+    </h1>
+    <div class="flex items-center gap-2">
+      <a href="{% url 'party_balances' %}"
+         class="inline-flex items-center gap-2 rounded-lg px-3 py-2 bg-emerald-600 text-white hover:bg-emerald-700 transition-colors">
+        <i data-feather="dollar-sign" class="w-4 h-4"></i>
+        <span>Balances</span>
+      </a>
+      <a href="{% url 'party_create' %}"
+         class="rounded-lg px-3 py-2 bg-slate-900 text-white hover:bg-slate-800">
+        + New Party
+      </a>
+    </div>
+  </div>
+
+  {# Business buttons (same style as products_list) #}
+  <div class="mb-3">
+    <div class="flex gap-2 overflow-x-auto pb-1 border-b border-slate-300" data-tabs="businesses">
+      {# All Button #}
+      {% if not business %}
+      <a href="{% url 'ledgers_list' %}?kind={{ kind }}{% if q %}&q={{ q }}{% endif %}"
+         aria-current="page"
+         data-tint="slate"
+         class="inline-flex items-center gap-2 px-4 py-2 rounded-t-lg border text-sm font-medium transition-all duration-300 bg-slate-700 text-white border-slate-700 shadow-md">
+        {{ all_business_label }}
+      </a>
+      {% else %}
+      <a href="{% url 'ledgers_list' %}?kind={{ kind }}{% if q %}&q={{ q }}{% endif %}"
+         class="inline-flex items-center gap-2 px-4 py-2 rounded-t-lg border text-sm font-medium transition-all duration-300 text-slate-600 border-slate-300 hover:bg-slate-200">
+        {{ all_business_label }}
+      </a>
+      {% endif %}
+
+      {# Business Buttons #}
+      {% for b in businesses %}
+      <span class="hidden">{% cycle 'indigo' 'emerald' 'rose' 'amber' as color %}</span>
+
+      {% if business and business.id == b.id %}
+      <a href="{% url 'ledgers_list' %}?kind={{ kind }}&business={{ b.id }}{% if q %}&q={{ q }}{% endif %}"
+         aria-current="page"
+         data-tint="{{ color }}"
+         class="inline-flex items-center gap-2 px-4 py-2 rounded-t-lg border text-sm font-medium transition-all duration-300
+                    bg-{{ color }}-700 text-white border-{{ color }}-700 shadow-md">
+        {{ b.name }}
+      </a>
+      {% else %}
+      <a href="{% url 'ledgers_list' %}?kind={{ kind }}&business={{ b.id }}{% if q %}&q={{ q }}{% endif %}"
+         class="inline-flex items-center gap-2 px-4 py-2 rounded-t-lg border text-sm font-medium transition-all duration-300
+                    text-{{ color }}-700 border-{{ color }}-300 hover:bg-{{ color }}-100 hover:border-{{ color }}-600 hover:text-{{ color }}-900">
+        {{ b.name }}
+      </a>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  {# --- ENTITY TYPE TABS (Customer / Supplier / Staff) --- #}
+  <div class="mb-3">
+    <div class="flex gap-6 border-b border-slate-200">
+      {# Customer Tab #}
+      <a href="{% url 'ledgers_list' %}?kind=customer{% if business %}&business={{ business.id }}{% endif %}{% if q %}&q={{ q }}{% endif %}"
+         class="pb-3 px-2 text-sm font-medium relative transition-colors
+                {% if kind == 'customer' %}text-slate-900 border-b-2 border-slate-900{% else %}text-slate-500 hover:text-slate-700{% endif %}">
+        Customers
+      </a>
+
+      {# Supplier Tab #}
+      <a href="{% url 'ledgers_list' %}?kind=supplier{% if business %}&business={{ business.id }}{% endif %}{% if q %}&q={{ q }}{% endif %}"
+         class="pb-3 px-2 text-sm font-medium relative transition-colors
+                {% if kind == 'supplier' %}text-slate-900 border-b-2 border-slate-900{% else %}text-slate-500 hover:text-slate-700{% endif %}">
+        Suppliers
+      </a>
+
+      {# Staff Tab #}
+      <a href="{% url 'ledgers_list' %}?kind=staff{% if business %}&business={{ business.id }}{% endif %}{% if q %}&q={{ q }}{% endif %}"
+         class="pb-3 px-2 text-sm font-medium relative transition-colors
+                {% if kind == 'staff' %}text-slate-900 border-b-2 border-slate-900{% else %}text-slate-500 hover:text-slate-700{% endif %}">
+        Staff
+      </a>
+    </div>
+  </div>
+
+  {# --- FILTERS BAR --- #}
+  <div class="mb-3 space-y-3">
+    <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2">
+          <label for="ledgerSearch" class="text-sm text-slate-600">Search:</label>
+          <input id="ledgerSearch" type="search" name="q" value="{{ q }}"
+                 placeholder="Type to filter…"
+                 class="w-64 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                 autocomplete="off"
+                 hx-get="{% url 'ledgers_list' %}"
+                 hx-trigger="keyup changed delay:300ms"
+                 hx-target="#ledger-results"
+                 hx-include="[name='kind'],[name='business'],[name='entries']">
+        </div>
+      </div>
+      
+      <div class="flex items-center gap-2">
+        <label for="entriesSelect" class="text-sm text-slate-600">Show</label>
+        <select name="entries" id="entriesSelect"
+                class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm"
+                hx-get="{% url 'ledgers_list' %}"
+                hx-trigger="change"
+                hx-target="#ledger-results"
+                hx-include="[name='kind'],[name='business'],[name='q']">
+          {% for opt in entries_options %}
+          <option value="{{ opt }}" {% if entries == opt %}selected{% endif %}>{{ opt }}</option>
+          {% endfor %}
+        </select>
+        <span class="text-sm text-slate-600">entries</span>
+      </div>
+    </div>
+  </div>
+
+
+  {# --- RESULTS (HTMX TARGET) --- #}
+  <div id="ledger-results">
+    {% include "barkat/finance/_ledgers_table.html" %}
+  </div>
+</div>
+{% endblock %}

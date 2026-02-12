@@ -1,0 +1,25 @@
+IntegrityError at /sales/orders/146/edit/
+NOT NULL constraint failed: barkat_payment.party_id
+Request Method:	POST
+Request URL:	http://127.0.0.1:8000/sales/orders/146/edit/
+Django Version:	5.2.8
+Exception Type:	IntegrityError
+Exception Value:	
+NOT NULL constraint failed: barkat_payment.party_id
+Exception Location:	D:\barkat_wholesale_2025\.venv\Lib\site-packages\django\db\backends\sqlite3\base.py, line 360, in execute
+Raised during:	barkat.views.SalesOrderUpdateView
+Python Executable:	D:\barkat_wholesale_2025\.venv\Scripts\python.exe
+Python Version:	3.14.0
+Python Path:	
+['D:\\barkat_wholesale_2025\\barkat_wholesale',
+ 'C:\\Users\\INTEL\\AppData\\Local\\Python\\pythoncore-3.14-64\\python314.zip',
+ 'C:\\Users\\INTEL\\AppData\\Local\\Python\\pythoncore-3.14-64\\DLLs',
+ 'C:\\Users\\INTEL\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib',
+ 'C:\\Users\\INTEL\\AppData\\Local\\Python\\pythoncore-3.14-64',
+ 'D:\\barkat_wholesale_2025\\.venv',
+ 'D:\\barkat_wholesale_2025\\.venv\\Lib\\site-packages',
+ 'D:\\barkat_wholesale_2025\\.venv\\Lib\\site-packages\\win32',
+ 'D:\\barkat_wholesale_2025\\.venv\\Lib\\site-packages\\win32\\lib',
+ 'D:\\barkat_wholesale_2025\\.venv\\Lib\\site-packages\\Pythonwin']
+Server time:	Thu, 27 Nov 2025 05:53:28 +0000
+Traceback Switch to copy-and-paste view

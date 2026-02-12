@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+
+{% block content %}
+<div class="px-4 py-6 md:px-8">
+  {# --- HEADER --- #}
+  <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-6">
+    <div>
+      <h1 class="text-3xl font-black text-slate-900 flex items-center gap-3">
+        <i data-feather="arrow-up-circle" class="w-8 h-8 text-rose-500"></i>
+        <span>Cash Out History</span>
+      </h1>
+      <p class="text-slate-500 mt-1 font-medium italic">Monitor and manage all cash payments made to Customers or Vendors.</p>
+    </div>
+    
+    <div class="flex flex-wrap items-center gap-4">
+      <a href="{% url 'cash_out_create' %}"
+         class="order-last md:order-none inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-3.5 text-sm font-bold text-white hover:bg-slate-800 transition-all shadow-lg hover:shadow-slate-500/20 active:scale-95">
+        <i data-feather="plus" class="w-5 h-5"></i>
+        <span>Record Cash Out</span>
+      </a>
+    </div>
+  </div>
+
+  {# --- MODERNIZED FILTERS --- #}
+  <div class="bg-white border border-slate-200 rounded-3xl shadow-sm mb-8 overflow-hidden">
+    <div class="bg-slate-50/50 border-b border-slate-100 px-6 py-3 flex items-center justify-between">
+        <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+            <i data-feather="sliders" class="w-3 h-3"></i>
+            Filter Records
+        </div>
+        <a href="{% url 'cash_out_list' %}" class="text-[10px] font-black text-rose-500 uppercase tracking-widest hover:text-rose-600 transition-colors flex items-center gap-1">
+            <i data-feather="refresh-cw" class="w-3 h-3"></i>
+            Reset Filters
+        </a>
+    </div>
+    <div class="p-6">
+        <form method="get" class="grid grid-cols-1 md:grid-cols-4 gap-6" 
+              hx-get="{% url 'cash_out_list' %}" 
+              hx-trigger="change from:input[type='date']"
+              hx-target="#cash-out-results" 
+              hx-push-url="true">
+          
+          <!-- Search -->
+          <div class="md:col-span-2 space-y-2">
+            <div class="relative group">
+              <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none">
+                <i data-feather="search" class="w-4 h-4 text-slate-400 group-focus-within:text-slate-900 transition-colors"></i>
+              </div>
+              <input type="text" name="q" value="{{ q }}" 
+                     placeholder="Search by party, reference, amount or notes..."
+                     class="w-full pl-11 pr-4 py-3.5 rounded-2xl border-slate-200 bg-slate-50/50 text-sm font-medium focus:border-slate-900 focus:ring-slate-900 transition-all placeholder:text-slate-400"
+                     hx-get="{% url 'cash_out_list' %}"
+                     hx-trigger="keyup changed delay:300ms"
+                     hx-target="#cash-out-results"
+                     hx-include="[name='date_from'],[name='date_to']"
+                     autocomplete="off">
+            </div>
+          </div>
+
+          <!-- From Date -->
+          <div class="relative group">
+            <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none">
+                <i data-feather="calendar" class="w-4 h-4 text-slate-400 group-focus-within:text-slate-900 transition-colors"></i>
+            </div>
+            <input type="date" name="date_from" value="{{ date_from }}"
+                   class="w-full pl-11 py-3.5 rounded-2xl border-slate-200 bg-slate-50/50 text-sm font-medium focus:border-slate-900 focus:ring-slate-900 transition-all">
+            <div class="absolute -top-2 left-4 px-1 bg-white text-[9px] font-black text-slate-400 uppercase tracking-tighter">From</div>
+          </div>
+
+          <!-- To Date -->
+          <div class="relative group">
+            <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none">
+                <i data-feather="calendar" class="w-4 h-4 text-slate-400 group-focus-within:text-slate-900 transition-colors"></i>
+            </div>
+            <input type="date" name="date_to" value="{{ date_to }}"
+                   class="w-full pl-11 py-3.5 rounded-2xl border-slate-200 bg-slate-50/50 text-sm font-medium focus:border-slate-900 focus:ring-slate-900 transition-all">
+            <div class="absolute -top-2 left-4 px-1 bg-white text-[9px] font-black text-slate-400 uppercase tracking-tighter">To</div>
+          </div>
+        </form>
+    </div>
+  </div>
+
+  {# --- RESULTS (HTMX TARGET) --- #}
+  <div id="cash-out-results">
+    {% include "barkat/finance/_cash_out_table.html" %}
+  </div>
+</div>
+
+{# Delete Modal Logic #}
+<script>
+  function confirmDelete(pk) {
+    if (confirm("⚠️ Are you sure you want to permanently delete this cash out record? This action cannot be undone.")) {
+      window.location.href = `/finance/receipts/${pk}/delete/`; 
+    }
+  }
+  
+  // Feather icons initialization handled in base or partial
+</script>
+{% endblock %}
