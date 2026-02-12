@@ -699,14 +699,6 @@ class LedgersListView(View):
 
         q = (request.GET.get("q") or "").strip()
 
-        # Check if supplier ledger access requires password
-        # Session expires after 5 minutes (300 seconds)
-        import time
-        supplier_unlocked = request.session.get("supplier_ledger_unlocked", False)
-        supplier_unlocked_at = request.session.get("supplier_ledger_unlocked_at", 0)
-        SESSION_TIMEOUT_SECONDS = 300  # 5 minutes
-        session_expired = (time.time() - supplier_unlocked_at) > SESSION_TIMEOUT_SECONDS
-
         # Granular: only gate if respective protection is True
         from barkat.models import UserSettings
         try:
@@ -720,11 +712,18 @@ class LedgersListView(View):
         except UserSettings.DoesNotExist:
             needs_protection = False
 
+        # 2-minute session timeout (120 seconds)
+        import time
+        unlocked = request.session.get("supplier_ledger_unlocked", False)
+        unlocked_at = request.session.get("supplier_ledger_unlocked_at", 0)
+        session_expired = (time.time() - unlocked_at) > 120
+
+        # For ledgers, use 2-minute timeout logic
         if (
             kind in ("supplier", "customer")
             and user_has_cancellation_password(request)
             and needs_protection
-            and (not supplier_unlocked or session_expired)
+            and (not unlocked or session_expired)
         ):
             base = reverse("ledgers_list")
             next_url_parts = [f"kind={kind}"]
@@ -736,7 +735,6 @@ class LedgersListView(View):
             next_qs = "&".join(next_url_parts)
             
             # Cancel URL points to the other kind (if current is supplier, cancel to customer)
-            # or just dashboard? Usually better to point to something safe.
             cancel_kind = "customer" if kind == "supplier" else "supplier"
             cancel_qs = f"kind={cancel_kind}"
             if business_param.isdigit():
@@ -750,7 +748,7 @@ class LedgersListView(View):
                     "gate_message": f"Viewing the {kind} ledger list requires your cancellation password (User Settings).",
                     "cancel_url": f"{base}?{cancel_qs}",
                     "next_url": f"{base}?{next_qs}",
-                    "action": "supplier_ledger", # Re-using same session flag for both for now
+                    "action": "supplier_ledger",
                 },
             )
 
@@ -2109,8 +2107,8 @@ class PartyBalancesView(View):
         import time
         unlocked = request.session.get("party_balances_supplier_unlocked", False)
         unlocked_at = request.session.get("party_balances_supplier_unlocked_at", 0)
-        # 5 minute timeout
-        session_expired = (time.time() - unlocked_at) > 300
+        # 2 minute timeout (120 seconds)
+        session_expired = (time.time() - unlocked_at) > 120
 
         has_pw = user_has_cancellation_password(request)
         suppliers_unlocked = (

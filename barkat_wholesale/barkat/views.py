@@ -731,10 +731,24 @@ class VendorsListView(LoginRequiredMixin, ListView):
 
     def get(self, request, *args, **kwargs):
         from barkat.utils.auth_helpers import user_has_cancellation_password
-        if (
-            user_has_cancellation_password(request)
-            and not request.session.get("supplier_ledger_unlocked")
-        ):
+        from barkat.models import UserSettings
+        
+        # Check if password protection is enabled for payables
+        needs_protection = False
+        try:
+            u_settings = UserSettings.objects.get(user=request.user)
+            needs_protection = u_settings.protect_payables
+        except UserSettings.DoesNotExist:
+            pass
+        
+        # 2-minute session timeout (120 seconds)
+        import time
+        unlocked = request.session.get("supplier_ledger_unlocked", False)
+        unlocked_at = request.session.get("supplier_ledger_unlocked_at", 0)
+        session_expired = (time.time() - unlocked_at) > 120
+
+        # Always require password (no session) if protection is enabled
+        if user_has_cancellation_password(request) and needs_protection and (not unlocked or session_expired):
             return render(
                 request,
                 "barkat/finance/password_gate.html",
@@ -4773,6 +4787,7 @@ def verify_cancellation_password_api(request):
         return JsonResponse({"ok": False, "error": "Incorrect password."}, status=400)
 
     # 4. Handle Action-based Session Flags
+    # NOTE: supplier_ledger and party_balances both use 2-minute session timeout now
     if action == "supplier_ledger":
         request.session["supplier_ledger_unlocked"] = True
         request.session["supplier_ledger_unlocked_at"] = time.time()
